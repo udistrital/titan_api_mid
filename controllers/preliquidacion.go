@@ -3,8 +3,9 @@ package controllers
 import (
 	"context"
 	"encoding/json"
-	"github.com/astaxie/beego/logs"
 	"strconv"
+
+	"github.com/astaxie/beego/logs"
 
 	"github.com/astaxie/beego"
 	"github.com/udistrital/titan_api_mid/models"
@@ -26,23 +27,38 @@ func (c *PreliquidacionController) URLMapping() {
 // @Title Preliquidar Contrato
 // @Description Preliquida todos los meses del contrato que se le pase como parámetro
 // @Param	body		body 	models.Contrato		true		"body for DatosPreliquidacion content"
+// @Param	dias		query 	int	false		"Número de días a liquidar para el período final (solo aplica si FechaFin es febrero)"
 // @Success 201 object models.Contrato
 // @Failure 404 not found resource
 // @router / [post]
 func (c *PreliquidacionController) Preliquidar() {
 	var contrato models.Contrato
+
+	// Interpretar y validar el query param opcional "dias" antes de crear el contrato.
+	var diasFebrero *int
+	if diasParam := c.Ctx.Input.Query("dias"); diasParam != "" {
+		n, err := strconv.Atoi(diasParam)
+		if err != nil || n < 1 || n > 30 {
+			logs.Error("Parámetro dias inválido: ", diasParam)
+			c.Data["mesaage"] = "Error service POST: el parámetro dias debe ser un entero entre 1 y 30"
+			c.Abort("400")
+			return
+		}
+		diasFebrero = &n
+	}
+
 	//var aux map[string]interface{}
 	//var mensaje string
 	//var codigo string
 	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &contrato); err == nil {
 
-		mensaje, codigo, contratoReturn, err := Preliquidacion(c.Ctx.Request.Context(), contrato)
+		mensaje, codigo, contratoReturn, err := Preliquidacion(c.Ctx.Request.Context(), contrato, diasFebrero)
 
 		if err == nil {
 			c.Ctx.Output.SetStatus(201)
 			c.Data["json"] = map[string]interface{}{"Success": true, "Status": codigo, "Message": mensaje, "Data": contratoReturn}
 		} else {
-			c.Data["message"] = mensaje + " " + err.Error()
+			c.Data["mesaage"] = mensaje + " " + err.Error()
 			c.Abort(codigo)
 		}
 	} else {

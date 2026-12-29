@@ -782,7 +782,7 @@ func (c *NovedadVEController) AplicarReduccion() {
 			contratoNuevo.NumeroSemanas = reduccion.Semanas
 			contratoNuevo.Resolucion = reduccion.ContratoNuevo.NumeroResolucion
 			contratoNuevo.ResolucionId = reduccion.ContratoNuevo.IdResolucion
-			mensaje, codigo, contratoReturn, err := Preliquidacion(c.Ctx.Request.Context(), contratoNuevo)
+			mensaje, codigo, contratoReturn, err := Preliquidacion(c.Ctx.Request.Context(), contratoNuevo, nil)
 			if err == nil {
 				c.Ctx.Output.SetStatus(201)
 				c.Data["json"] = map[string]interface{}{"Success": true, "Status": codigo, "Message": mensaje, "Data": contratoReturn}
