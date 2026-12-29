@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/astaxie/beego/logs"
 	"math"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/astaxie/beego/logs"
 
 	"github.com/astaxie/beego"
 	"github.com/udistrital/titan_api_mid/golog"
@@ -255,6 +256,18 @@ func CalcularPeriodoLiquidacion(anoPreliquidacion, mesPreliquidacion int, fechaI
 	periodo := strconv.Itoa(int(periodo_liquidacion))
 
 	return periodo, periodoEspecifico
+}
+
+func CalcularPeriodoLiquidacionConDiasFebrero(anoPreliquidacion, mesPreliquidacion int, fechaInicio, fechaFin time.Time, diasFebrero *int) (periodoLiquidacion, periodoEspecifico string) {
+	periodoLiquidacion, periodoEspecifico = CalcularPeriodoLiquidacion(anoPreliquidacion, mesPreliquidacion, fechaInicio, fechaFin)
+
+	if diasFebrero != nil &&
+		mesPreliquidacion == int(fechaFin.Month()) && anoPreliquidacion == fechaFin.Year() &&
+		fechaFin.Month() == time.February {
+		periodoLiquidacion = strconv.Itoa(*diasFebrero)
+	}
+
+	return periodoLiquidacion, periodoEspecifico
 }
 
 func CalcularSemanas(diasLiquidados float64) (semanas int) {
@@ -775,14 +788,14 @@ func borrarContratoGeneralOld(ctx context.Context, Documento string, Vigencia in
 	}
 }
 
-func Preliquidacion(ctx context.Context, contrato models.Contrato) (mensaje string, codigo string, contratoReturn *models.Contrato, err error) {
+func Preliquidacion(ctx context.Context, contrato models.Contrato, diasFebrero *int) (mensaje string, codigo string, contratoReturn *models.Contrato, err error) {
 	var aux map[string]interface{}
 
 	if contrato.FechaInicio.Before(contrato.FechaFin) {
 		if _, err := request.PostWithContext(ctx, beego.AppConfig.String("UrlTitanCrud")+"/contrato", contrato, &aux); err == nil {
 			LimpiezaRespuestaRefactor(aux, &contrato)
 			if contrato.TipoNominaId == 411 {
-				mensaje, err = liquidarCPS(ctx, contrato)
+				mensaje, err = liquidarCPS(ctx, contrato, diasFebrero)
 				if err == nil {
 					return "Successful", "201", &contrato, nil
 				} else {
