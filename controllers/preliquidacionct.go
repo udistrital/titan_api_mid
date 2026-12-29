@@ -3,9 +3,10 @@ package controllers
 import (
 	"context"
 	"fmt"
-	"github.com/astaxie/beego/logs"
 	"strconv"
 	"time"
+
+	"github.com/astaxie/beego/logs"
 
 	"github.com/astaxie/beego"
 	"github.com/udistrital/titan_api_mid/golog"
@@ -18,7 +19,7 @@ type PreliquidacionctController struct {
 	beego.Controller
 }
 
-func liquidarCPS(ctx context.Context, contrato models.Contrato) (mensaje string, err error) {
+func liquidarCPS(ctx context.Context, contrato models.Contrato, diasFebrero *int) (mensaje string, err error) {
 
 	var mesIterativo int //mes para iterar en el ciclo para liquidar todos los meses de una vez
 	var anoIterativo int
@@ -43,12 +44,31 @@ func liquidarCPS(ctx context.Context, contrato models.Contrato) (mensaje string,
 		contrato.FechaFin = contrato.FechaFin.Add(24 * time.Hour)
 	}
 
+	// Validación de días de febrero (sobre la FechaFin ya ajustada).
+	// Solo aplica cuando el contrato termina en febrero; el valor debe coincidir con
+	// el día de FechaFin o completar el mes contable: día de fin < valor <= 30.
+	if diasFebrero != nil {
+		if contrato.FechaFin.Month() != time.February {
+			return "El parámetro de días solo aplica cuando el contrato termina en febrero", fmt.Errorf("días recibidos pero FechaFin no es febrero")
+		}
+		diaFin := contrato.FechaFin.Day()
+		if !(*diasFebrero == diaFin || *diasFebrero == 29 || *diasFebrero == 30) {
+			return "El parámetro de días debe ser igual al día de la fecha fin, o 29 o 30", fmt.Errorf("días inválidos: %d para FechaFin día %d", *diasFebrero, diaFin)
+		}
+	}
+
 	if err == nil {
 		mesIterativo = int(contrato.FechaInicio.Month())
 		anoIterativo = contrato.FechaInicio.Year()
 
 		diasContrato, _ = CalcularDias(contrato.FechaInicio, contrato.FechaFin)
 		diasContrato = diasContrato + 1 //dia inclusive
+		// Corrección de la duración total cuando el mes final es febrero:
+		// se suma la diferencia entre los días del parámetro y el día real de FechaFin,
+		// para que el divisor (tarifa diaria) refleje los días efectivamente liquidados.
+		if diasFebrero != nil && contrato.FechaFin.Month() == time.February {
+			diasContrato = diasContrato + float64(*diasFebrero-contrato.FechaFin.Day())
+		}
 
 		predicados = append(predicados, models.Predicado{Nombre: "valor_contrato(" + contrato.Documento + "," + fmt.Sprintf("%f", contrato.ValorContrato) + "). "})
 		predicados = append(predicados, models.Predicado{Nombre: "duracion_contrato(" + contrato.Documento + "," + fmt.Sprintf("%f", diasContrato) + "," + strconv.Itoa(contrato.Vigencia) + "). "})
@@ -70,7 +90,7 @@ func liquidarCPS(ctx context.Context, contrato models.Contrato) (mensaje string,
 				detallePreliquidacion.TipoPreliquidacionId = 397
 				detallePreliquidacion.Activo = true
 				detallePreliquidacion.EstadoDisponibilidadId = 426
-				diasALiquidar, detallePreliquidacion.DiasEspecificos = CalcularPeriodoLiquidacion(preliquidacion[0].Ano, preliquidacion[0].Mes, contrato.FechaInicio, contrato.FechaFin)
+				diasALiquidar, detallePreliquidacion.DiasEspecificos = CalcularPeriodoLiquidacionConDiasFebrero(preliquidacion[0].Ano, preliquidacion[0].Mes, contrato.FechaInicio, contrato.FechaFin, diasFebrero)
 				detallePreliquidacion.DiasLiquidados, _ = strconv.ParseFloat(diasALiquidar, 64)
 				reglasNuevas = reglasNuevas + reglasbase + "dias_liquidados(" + contrato.Documento + "," + diasALiquidar + ")."
 				auxDetalle = golog.LiquidarMesCPS(reglasNuevas, contrato.Documento, contrato.Vigencia, detallePreliquidacion)

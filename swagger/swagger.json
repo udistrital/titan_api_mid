@@ -362,48 +362,6 @@
                 }
             }
         },
-        "/gestion_ops/generar_op/{id}": {
-            "get": {
-                "tags": [
-                    "gestion_ops"
-                ],
-                "description": "Enviar orden de pago a financiera",
-                "parameters": [
-                    {
-                        "in": "path",
-                        "name": "id",
-                        "description": "Id de la preliquidacion",
-                        "required": true,
-                        "type": "string"
-                    },
-                    {
-                        "in": "path",
-                        "name": "mes",
-                        "description": "Mes de la preliquidación",
-                        "required": true,
-                        "type": "string"
-                    },
-                    {
-                        "in": "path",
-                        "name": "ano",
-                        "description": "Año de la preliquidación",
-                        "required": true,
-                        "type": "string"
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/models.Preliquidacion"
-                        }
-                    },
-                    "403": {
-                        "description": "body is empty"
-                    }
-                }
-            }
-        },
         "/notificaciones/enviar_notificacion/{dependencia}/{mes}/{ano}": {
             "get": {
                 "tags": [
@@ -831,6 +789,13 @@
                         "schema": {
                             "$ref": "#/definitions/models.Contrato"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "dias",
+                        "description": "Número de días a liquidar para el período final (solo aplica si FechaFin es febrero)",
+                        "type": "integer",
+                        "format": "int64"
                     }
                 ],
                 "responses": {
@@ -1143,6 +1108,10 @@
                     "format": "double"
                 },
                 "Vigencia": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "VigenciaCdp": {
                     "type": "integer",
                     "format": "int64"
                 }
@@ -1685,6 +1654,10 @@
                 "Vigencia": {
                     "type": "integer",
                     "format": "int64"
+                },
+                "VigenciaCdp": {
+                    "type": "integer",
+                    "format": "int64"
                 }
             }
         },
@@ -1842,10 +1815,6 @@
         {
             "name": "preliquidacion",
             "description": "PreliquidacionController operations for Preliquidacion\n"
-        },
-        {
-            "name": "gestion_ops",
-            "description": "GestionOpsController operations for GestionOps\n"
         }
     ]
 }

@@ -2,9 +2,10 @@ package controllers
 
 import (
 	"encoding/json"
-	"github.com/astaxie/beego/logs"
 	"strconv"
 	"time"
+
+	"github.com/astaxie/beego/logs"
 
 	"github.com/astaxie/beego"
 	"github.com/udistrital/titan_api_mid/models"
@@ -116,7 +117,7 @@ func (c *NovedadCPSController) CancelarContrato() {
 						contrato[0].ValorContrato = valorDia * float64(contrato[0].FechaFin.Day()-contrato[0].FechaInicio.Day()+1)
 					}
 					contrato[0].ValorContrato = Roundf(contrato[0].ValorContrato)
-					mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0])
+					mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0], nil)
 
 					if err == nil {
 						c.Ctx.Output.SetStatus(201)
@@ -302,7 +303,7 @@ func (c *NovedadCPSController) CederContrato() {
 							//El valor del contrato nuevo es lo que queda del contrato pasado (no se almacena, es únicamente para cálculos)
 							if sucesor.FechaInicio.Day() == 1 {
 								contratoNuevo.ValorContrato = valorViejo - valorNuevo
-								if _, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo); err != nil {
+								if _, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo, nil); err != nil {
 									mensaje = "Error liquidando contrato nuevo"
 									c.Data["Message"] = mensaje + err.Error()
 									c.Abort("400")
@@ -313,12 +314,12 @@ func (c *NovedadCPSController) CederContrato() {
 							} else {
 								//contrato[0].ValorContrato = valorDia * float64(contrato[0].FechaFin.Day()-contrato[0].FechaInicio.Day()+1)
 								contratoNuevo.ValorContrato = valorViejo - contrato[0].ValorContrato
-								if _, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0]); err != nil {
+								if _, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0], nil); err != nil {
 									mensaje = "Error liquidando contrato original"
 									c.Data["Message"] = mensaje + err.Error()
 									c.Abort("400")
 								}
-								if _, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo); err != nil {
+								if _, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo, nil); err != nil {
 									mensaje = "Error liquidando contrato nuevo"
 									c.Data["Message"] = mensaje + err.Error()
 									c.Abort("400")
@@ -409,7 +410,7 @@ func (c *NovedadCPSController) AplicarOtrosi() {
 						//Guardamos el nuevo contrato
 						contratoNuevo, err = registrarContrato(c.Ctx.Request.Context(), contratoNuevo)
 						if err == nil {
-							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo)
+							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo, nil)
 							if err == nil {
 								c.Data["json"] = map[string]interface{}{"Success": true, "Status": "201", "Message": "Registration successful", "Data": contrato[0]}
 							} else {
@@ -627,7 +628,7 @@ func (c *NovedadCPSController) SuspenderContrato() {
 						}
 
 						if (suspension.FechaFin.Day() != 30 || suspension.FechaFin.Day() != 31) && suspension.FechaInicio.Day() != 1 {
-							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0])
+							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contrato[0], nil)
 							if err == nil {
 							} else {
 								logs.Error("Error al liquidar el contrato anterior", err)
@@ -639,7 +640,7 @@ func (c *NovedadCPSController) SuspenderContrato() {
 						contratoNuevo.Id = 0
 						contratoNuevo, err = registrarContrato(c.Ctx.Request.Context(), contratoNuevo)
 						if err == nil {
-							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo)
+							mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo, nil)
 							if err == nil {
 								c.Ctx.Output.SetStatus(201)
 								c.Data["json"] = map[string]interface{}{"Success": true, "Status": "201", "Message": "Registration successful", "Data": contrato[0]}
@@ -780,7 +781,7 @@ func (c *NovedadCPSController) ReiniciarContrato() {
 						contratoNuevo.FechaFin = time.Date(contratoNuevo.FechaFin.Year(), aux.Month(), 1, 12, 0, 0, 0, time.UTC)
 					}
 
-					mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo)
+					mensaje, err = liquidarCPS(c.Ctx.Request.Context(), contratoNuevo, nil)
 					if err == nil {
 						c.Ctx.Output.SetStatus(201)
 						c.Data["json"] = map[string]interface{}{"Success": true, "Status": "201", "Message": "Registration successful", "Data": contratoNuevo}
